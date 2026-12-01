@@ -825,6 +825,56 @@ a {
   font-size: 10px;
 }
 
+/* Floating WhatsApp contact button */
+.floating-whatsapp {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #25d366;
+  color: #ffffff;
+  padding: 14px 20px;
+  border-radius: 50px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.floating-whatsapp:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 20px rgba(0, 0, 0, 0.22);
+}
+
+.floating-whatsapp svg {
+  flex-shrink: 0;
+}
+
+/* Ensure the calculator link still looks like a button */
+a.request-button {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Contact button should not show phone number */
+a.contact-button {
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .floating-whatsapp {
+    right: 16px;
+    bottom: 16px;
+    padding: 13px 17px;
+  }
+}
+
 /* RESPONSIVE */
 
 @media (max-width: 1050px) {

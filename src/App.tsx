@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   ArrowRight,
@@ -6,6 +5,7 @@ import {
   Globe,
   Menu,
   Phone,
+  MessageCircle,
   X,
 } from "lucide-react";
 
@@ -32,6 +32,13 @@ const currencies = [
 
 const feePercent = 1.5;
 
+function whatsappUrl(message: string) {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
+const generalWhatsAppMessage =
+  "Bonjour ESM Exchange, je souhaite avoir plus d'informations sur vos services de transfert d'argent. Merci.";
+
 function formatAmount(value: number, currency: string) {
   const decimals = ["XAF", "XOF", "NGN", "KES", "UGX", "TZS"].includes(currency)
     ? 0
@@ -56,14 +63,15 @@ function Flag({ code }: { code: string }) {
 export default function App() {
   const [sendCurrency, setSendCurrency] = useState("RUB");
   const [receiveCurrency, setReceiveCurrency] = useState("XAF");
+  const [destination, setDestination] = useState(""); // country name, set when a country row is clicked
   const [amount, setAmount] = useState("10000");
   const [mobileMenu, setMobileMenu] = useState(false);
 
   const sender = currencies.find((c) => c.code === sendCurrency)!;
   const receiver = currencies.find((c) => c.code === receiveCurrency)!;
 
-  const numericAmount = Number(amount) || 0;
-  const fee = numericAmount * feePercent / 100;
+  const numericAmount = Math.max(0, Number(amount) || 0);
+  const fee = (numericAmount * feePercent) / 100;
   const netAmount = Math.max(0, numericAmount - fee);
 
   // Cross-currency calculation through RUB as the base.
@@ -73,25 +81,29 @@ export default function App() {
   function swapCurrencies() {
     setSendCurrency(receiveCurrency);
     setReceiveCurrency(sendCurrency);
+    setDestination(""); // the old destination no longer matches
   }
 
-  function sendWhatsAppRequest() {
-    const message = [
-      "Bonjour ESM Exchange, je souhaite effectuer un transfert.",
-      "",
-      `Montant envoyé : ${formatAmount(numericAmount, sendCurrency)} ${sendCurrency}`,
-      `Devise de réception : ${receiveCurrency}`,
-      `Montant estimé reçu : ${formatAmount(received, receiveCurrency)} ${receiveCurrency}`,
-      `Taux indicatif : 1 ${sendCurrency} = ${formatAmount(rate, receiveCurrency)} ${receiveCurrency}`,
-      "",
-      "Merci de confirmer le taux, les frais et les modalités du transfert."
-    ].join("\n");
+  // Message with the user's calculation
+  const transferWhatsAppMessage = [
+    "Bonjour ESM Exchange, je souhaite effectuer un transfert.",
+    "",
+    ...(destination ? [`Destination : ${destination}`] : []),
+    `Montant envoyé : ${formatAmount(numericAmount, sendCurrency)} ${sendCurrency}`,
+    `Frais estimés : ${formatAmount(fee, sendCurrency)} ${sendCurrency} (${feePercent}%)`,
+    `Devise de réception : ${receiveCurrency}`,
+    `Montant estimé reçu : ${formatAmount(received, receiveCurrency)} ${receiveCurrency}`,
+    `Taux indicatif : 1 ${sendCurrency} = ${formatAmount(rate, receiveCurrency)} ${receiveCurrency}`,
+    "",
+    "Merci de confirmer le taux, les frais et les modalités du transfert.",
+  ].join("\n");
 
-    window.open(
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`,
-      "_blank"
-    );
-  }
+  const transferWhatsAppUrl = whatsappUrl(transferWhatsAppMessage);
+  const generalWhatsAppUrl = whatsappUrl(generalWhatsAppMessage);
+
+  // Sends the calculation when there is an amount, otherwise the generic message
+  const smartWhatsAppUrl =
+    numericAmount > 0 ? transferWhatsAppUrl : generalWhatsAppUrl;
 
   return (
     <div className="site">
@@ -221,9 +233,12 @@ export default function App() {
                     <Flag code={receiver.flag} />
                     <select
                       value={receiveCurrency}
-                      onChange={(e) => setReceiveCurrency(e.target.value)}
+                      onChange={(e) => {
+                        setReceiveCurrency(e.target.value);
+                        setDestination(""); // currency changed manually, so drop the country
+                      }}
                     >
-                      {currencies.filter(c => c.code !== sendCurrency).map((c) => (
+                      {currencies.filter((c) => c.code !== sendCurrency).map((c) => (
                         <option key={c.code} value={c.code}>
                           {c.code}
                         </option>
@@ -245,9 +260,9 @@ export default function App() {
                 </div>
               </div>
 
-              <button className="request-button" onClick={sendWhatsAppRequest}>
+              <a className="request-button" href={transferWhatsAppUrl} target="_blank" rel="noreferrer">
                 Demander un transfert sur WhatsApp <ArrowRight size={17} />
-              </button>
+              </a>
 
               <p className="calculator-disclaimer">
                 Estimation indicative uniquement. Le taux final et les frais
@@ -320,7 +335,12 @@ export default function App() {
                       className="country-row"
                       key={country.name}
                       onClick={() => {
+                        // If the current send currency equals the new receive currency, reset it to RUB
+                        if (sendCurrency === country.currency) {
+                          setSendCurrency("RUB");
+                        }
                         setReceiveCurrency(country.currency);
+                        setDestination(country.name);
                         document.getElementById("exchange")?.scrollIntoView({
                           behavior: "smooth",
                         });
@@ -421,11 +441,11 @@ export default function App() {
             </div>
             <a
               className="contact-button"
-              href={`https://wa.me/${WHATSAPP_NUMBER}`}
+              href={smartWhatsAppUrl}
               target="_blank"
               rel="noreferrer"
             >
-              <Phone size={16} /> WhatsApp +237 657 60 34 35
+              <MessageCircle size={16} /> WhatsApp
             </a>
           </div>
         </section>
@@ -445,7 +465,7 @@ export default function App() {
             <a href="#exchange">Convertisseur</a>
             <a href="#countries">Destinations</a>
             <a href="#faq">FAQ</a>
-            <a href={`https://wa.me/${WHATSAPP_NUMBER}`}>WhatsApp</a>
+            <a href={generalWhatsAppUrl} target="_blank" rel="noreferrer">WhatsApp</a>
           </div>
         </div>
         <div className="container footer-bottom">
@@ -453,6 +473,18 @@ export default function App() {
           <span>Les taux et frais affichés sont indicatifs. Toute opération est soumise à confirmation et disponibilité.</span>
         </div>
       </footer>
+
+      <a
+        className="floating-whatsapp"
+        href={smartWhatsAppUrl}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Contacter ESM Exchange sur WhatsApp"
+        title="Contacter ESM Exchange sur WhatsApp"
+      >
+        <MessageCircle size={24} />
+        <span>WhatsApp</span>
+      </a>
     </div>
   );
 }
